@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1C1A17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Garment Ledger">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Garment Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAF9F6;--surface:#FFFFFF;--surface2:#F4F2EE;
+  --border:#E8E4DC;--border2:#D4CFC4;
+  --text:#1C1A17;--text2:#6B6760;--text3:#A09C96;
+  --accent:#C4531A;--accent-light:#FAEADE;
+  --green:#2D6A4F;--green-light:#D8F0E6;
+  --amber:#92580A;--amber-light:#FEF0D0;
+  --red:#9B2335;--red-light:#FDEAED;
+  --blue:#1A5FA8;--blue-light:#E0EDFB;
+  --purple:#5B3DBF;--purple-light:#EDEAFB;
+  --gray-light:#F0EDE8;
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6;overscroll-behavior:none}
+
+/* ── Install & Notif banners ── */
+#install-banner{display:none;background:var(--text);color:#FAF9F6;padding:10px 16px;align-items:center;gap:10px;font-size:13px}
+#install-banner.show{display:flex}
+#notif-banner{display:none;background:var(--amber-light);border-bottom:1px solid #F6D98A;color:var(--amber);padding:10px 16px;align-items:center;gap:8px;font-size:13px}
+#notif-banner.show{display:flex}
+.xbtn{margin-left:auto;padding:5px 13px;border-radius:6px;border:1px solid currentColor;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;background:transparent;color:inherit}
+.ibtn-install{background:var(--accent);color:white;border-color:var(--accent);margin-left:auto;padding:5px 13px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif}
+
+/* ── Header ── */
+.header{background:var(--text);color:#FAF9F6;padding:18px 16px 14px;position:sticky;top:0;z-index:100}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.header h1{font-family:'DM Serif Display',serif;font-size:21px;font-weight:400;color:#FAF9F6}
+.header-date{font-size:11px;color:#A09C96;text-align:right}
+.header-date strong{display:block;font-size:13px;color:#FAF9F6}
+
+/* my number setup pill in header */
+.my-number-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.07);border-radius:8px;padding:7px 10px}
+.my-number-row label{font-size:11px;color:#A09C96;white-space:nowrap}
+.my-number-row input{background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,0.2);color:#FAF9F6;font-size:13px;font-family:'DM Sans',sans-serif;width:130px;padding:1px 2px}
+.my-number-row input:focus{outline:none;border-bottom-color:var(--accent)}
+.my-number-row input::placeholder{color:#6B6760}
+.save-num-btn{padding:4px 10px;border-radius:6px;background:var(--accent);color:white;border:none;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap}
+
+/* ── Stats ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 14px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 8px;text-align:center}
+.stat .s-val{font-family:'DM Serif Display',serif;font-size:19px;color:var(--text);display:block}
+.stat .s-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.stat.danger .s-val{color:var(--red)}
+.stat.warn .s-val{color:var(--amber)}
+.stat.good .s-val{color:var(--green)}
+
+/* ── Alerts ── */
+.alerts{padding:10px 14px 0;display:flex;flex-direction:column;gap:7px}
+.alert{border-radius:8px;padding:9px 12px;font-size:12px;border:1px solid;display:flex;align-items:center;gap:8px}
+.alert-red{background:var(--red-light);border-color:#F5C0CB;color:var(--red)}
+.alert-amber{background:var(--amber-light);border-color:#F6D98A;color:var(--amber)}
+
+/* ── Toolbar ── */
+.toolbar{padding:12px 14px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar h2{font-family:'DM Serif Display',serif;font-size:17px;font-weight:400;flex:1}
+.pills{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px}
+.pills::-webkit-scrollbar{display:none}
+.pill{padding:4px 11px;border-radius:20px;border:1px solid var(--border);font-size:11px;cursor:pointer;background:var(--surface);color:var(--text2);white-space:nowrap;font-family:'DM Sans',sans-serif}
+.pill.active{background:var(--text);color:#FAF9F6;border-color:var(--text)}
+
+/* ── Entry cards ── */
+.entries{padding:0 14px 100px}
+.entry-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;box-shadow:var(--shadow)}
+.entry-card.overdue{border-color:#F5C0CB;border-left:3px solid var(--red)}
+.entry-card.today{border-color:#F6D98A;border-left:3px solid var(--amber)}
+.entry-card.paid{opacity:.58}
+.entry-main{padding:12px 13px 9px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.entry-name{font-size:15px;font-weight:500}
+.entry-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.entry-items{font-size:11px;color:var(--text3);margin-top:1px;font-style:italic}
+.entry-right{text-align:right;flex-shrink:0}
+.entry-amt{font-family:'DM Serif Display',serif;font-size:18px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;margin-top:3px}
+.badge-overdue{background:var(--red-light);color:var(--red)}
+.badge-today{background:var(--amber-light);color:var(--amber)}
+.badge-upcoming{background:var(--green-light);color:var(--green)}
+.badge-paid{background:var(--gray-light);color:var(--text3)}
+
+/* ── Action rows ── */
+.entry-actions-top{display:flex;border-top:1px solid var(--border)}
+.entry-actions-bot{display:flex;border-top:1px solid var(--border)}
+.act-btn{flex:1;padding:8px 3px;text-align:center;font-size:11px;cursor:pointer;border:none;background:none;color:var(--text2);font-family:'DM Sans',sans-serif;border-right:1px solid var(--border);transition:background .12s;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.act-btn:last-child{border-right:none}
+.act-btn:hover,.act-btn:active{background:var(--surface2)}
+.act-btn.green{color:var(--green)}
+.act-btn.red{color:var(--red)}
+.act-btn.blue{color:var(--blue)}
+.act-btn.purple{color:var(--purple)}
+.act-btn.amber{color:var(--amber)}
+
+/* Reminder row label */
+.remind-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;padding:5px 13px 3px;font-weight:600}
+
+.empty{text-align:center;padding:44px 20px;color:var(--text3);font-size:13px}
+.empty-icon{font-size:34px;display:block;margin-bottom:10px;opacity:.5}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:24px;right:18px;width:54px;height:54px;border-radius:50%;background:var(--accent);color:white;border:none;font-size:25px;cursor:pointer;box-shadow:0 4px 16px rgba(196,83,26,.4);display:flex;align-items:center;justify-content:center;z-index:200;transition:transform .15s}
+.fab:active{transform:scale(.93)}
+
+/* ── Add Entry Modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;padding:18px 18px 34px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 14px}
+.modal h3{font-family:'DM Serif Display',serif;font-size:19px;font-weight:400;margin-bottom:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
+.fg input,.fg textarea{padding:9px 11px;border:1px solid var(--border2);border-radius:8px;font-size:14px;font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);width:100%}
+.fg input:focus,.fg textarea:focus{outline:none;border-color:var(--accent)}
+.fg textarea{resize:vertical;min-height:52px}
+.modal-btns{display:flex;gap:9px;margin-top:14px}
+.btn{flex:1;padding:11px;border-radius:10px;border:1px solid var(--border2);font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;background:var(--surface);color:var(--text)}
+.btn-accent{background:var(--accent);color:white;border-color:var(--accent)}
+
+/* ── Calendar tip box inside modal ── */
+.cal-tip{background:var(--blue-light);border:1px solid #BDDAF6;border-radius:9px;padding:10px 12px;font-size:12px;color:var(--blue);margin-top:4px;line-height:1.7}
+.cal-tip strong{font-weight:600}
+
+/* ── Notif setup fullscreen ── */
+#notif-setup{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:400;align-items:center;justify-content:center;padding:20px}
+#notif-setup.open{display:flex}
+.notif-card{background:var(--surface);border-radius:16px;padding:26px 22px;max-width:360px;width:100%;text-align:center}
+.notif-icon{font-size:46px;margin-bottom:14px}
+.notif-card h3{font-family:'DM Serif Display',serif;font-size:21px;font-weight:400;margin-bottom:7px}
+.notif-card p{font-size:13px;color:var(--text2);margin-bottom:18px;line-height:1.7}
+.notif-card .steps{background:var(--surface2);border-radius:10px;padding:12px;text-align:left;font-size:12px;color:var(--text2);margin-bottom:18px;line-height:1.9}
+</style>
+</head>
+<body>
+
+<div id="install-banner">
+  📱 Install on your home screen for daily reminders!
+  <button class="ibtn-install" id="btn-install">Install</button>
+  <button class="xbtn" style="margin-left:8px" onclick="dismissInstall()">✕</button>
+</div>
+
+<div id="notif-banner">
+  🔔 Enable notifications to get due date alerts.
+  <button class="xbtn" onclick="requestNotifPermission()">Enable</button>
+  <button class="xbtn" style="margin-left:4px" onclick="this.parentElement.classList.remove('show')">✕</button>
+</div>
+
+<header class="header">
+  <div class="header-top">
+    <h1>🧵 Garment Ledger</h1>
+    <div class="header-date">
+      <strong id="today-display"></strong>
+      <span id="time-display"></span>
+    </div>
+  </div>
+  <!-- My number for self-reminders -->
+  <div class="my-number-row">
+    <label>My WhatsApp no.:</label>
+    <input type="tel" id="my-number" placeholder="91XXXXXXXXXX" maxlength="15">
+    <button class="save-num-btn" onclick="saveMyNumber()">Save</button>
+    <span id="num-saved" style="font-size:11px;color:#6DBF8A;display:none">✓ Saved</span>
+  </div>
+</header>
+
+<div class="stats" id="stats-grid"></div>
+<div class="alerts" id="alert-area"></div>
+
+<div class="toolbar">
+  <h2>Credit Entries</h2>
+  <div class="pills">
+    <button class="pill active" onclick="setFilter('all',this)">All</button>
+    <button class="pill" onclick="setFilter('overdue',this)">Overdue</button>
+    <button class="pill" onclick="setFilter('today',this)">Today</button>
+    <button class="pill" onclick="setFilter('upcoming',this)">Upcoming</button>
+    <button class="pill" onclick="setFilter('paid',this)">Paid</button>
+  </div>
+</div>
+
+<div class="entries" id="entries-list"></div>
+<button class="fab" onclick="openModal()">+</button>
+
+<!-- Add Entry Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Add Credit Sale</h3>
+    <div class="form-row">
+      <div class="fg"><label>Customer Name *</label><input type="text" id="f-name" placeholder="e.g. Priya Shah"></div>
+      <div class="fg"><label>Phone *</label><input type="tel" id="f-phone" placeholder="9876543210"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Amount ₹ *</label><input type="number" id="f-amount" placeholder="1500"></div>
+      <div class="fg"><label>Sale Date</label><input type="date" id="f-sale"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Due Date *</label><input type="date" id="f-due"></div>
+      <div class="fg"><label>Items</label><input type="text" id="f-items" placeholder="2 kurtis, 1 saree"></div>
+    </div>
+    <div class="fg full"><label>Notes</label><textarea id="f-notes" placeholder="Any extra details..."></textarea></div>
+    <div class="cal-tip">
+      📅 <strong>After saving</strong>, use the <em>"Add to Calendar"</em> button on the entry — it opens Google Calendar with the due date & 9 AM reminder <strong>already filled in</strong>. One tap to save to your phone calendar.
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-accent" onclick="saveEntry()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification permission screen -->
+<div id="notif-setup">
+  <div class="notif-card">
+    <div class="notif-icon">🔔</div>
+    <h3>Enable Due Date Alerts</h3>
+    <p>Get notified every morning at <strong>9:00 AM</strong> when a customer payment is due — without opening the app.</p>
+    <div class="steps">
+      ✅ Works on Android Chrome &amp; iPhone Safari<br>
+      ✅ Notifications only on due dates<br>
+      ✅ No spam — one alert per day<br>
+      ✅ Turn off any time in settings
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeNotifSetup()">Later</button>
+      <button class="btn btn-accent" onclick="requestNotifPermission()">Allow Notifications</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'garment_credit_v3';
+const MY_NUM_KEY = 'garment_my_number';
+let entries = [], filter = 'all', deferredPrompt = null;
+
+// ── Data ──────────────────────────────────────────
+function load() {
+  try { entries = JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch(e) { entries = []; }
+  if (!entries.length) seed();
+  loadMyNumber();
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(entries)); }
+function loadMyNumber() {
+  const n = localStorage.getItem(MY_NUM_KEY) || '';
+  document.getElementById('my-number').value = n;
+}
+function saveMyNumber() {
+  const n = document.getElementById('my-number').value.trim();
+  localStorage.setItem(MY_NUM_KEY, n);
+  const s = document.getElementById('num-saved');
+  s.style.display = 'inline';
+  setTimeout(() => s.style.display = 'none', 2000);
+}
+function getMyNumber() { return localStorage.getItem(MY_NUM_KEY) || ''; }
+
+function seed() {
+  const t = new Date(), fmt = d => d.toISOString().split('T')[0];
+  const d = n => { const x = new Date(t); x.setDate(x.getDate()+n); return fmt(x); };
+  entries = [
+    {id:1,name:'Meena Patel',  phone:'9876543210',amount:2400,saleDate:d(-45),dueDate:d(-3), items:'1 saree, 2 blouses',notes:'Regular customer',paid:false},
+    {id:2,name:'Ritu Sharma',  phone:'9812345678',amount:1800,saleDate:d(-30),dueDate:fmt(t),items:'3 kurtis',          notes:'',paid:false},
+    {id:3,name:'Anjali Desai', phone:'9988776655',amount:3200,saleDate:d(-20),dueDate:d(7),  items:'Lehenga set',      notes:'Festival purchase',paid:false},
+    {id:4,name:'Kavya Joshi',  phone:'9765432100',amount:900, saleDate:d(-60),dueDate:d(-20),items:'2 dupattas',        notes:'',paid:true},
+    {id:5,name:'Sunita Verma', phone:'9823456789',amount:4100,saleDate:d(-10),dueDate:d(14), items:'Bridal dupatta set',notes:'Wedding purchase',paid:false},
+  ];
+  save();
+}
+
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function fmtDate(s) {
+  const [y,m,d] = s.split('-');
+  return `${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]} ${y}`;
+}
+function getStatus(e) {
+  if (e.paid) return 'paid';
+  const t = todayStr();
+  if (e.dueDate < t) return 'overdue';
+  if (e.dueDate === t) return 'today';
+  return 'upcoming';
+}
+function daysLabel(e) {
+  if (e.paid) return 'Paid ✓';
+  const diff = Math.round((new Date(e.dueDate) - new Date(todayStr())) / 86400000);
+  if (diff === 0) return 'Due today';
+  if (diff < 0) return `${Math.abs(diff)}d overdue`;
+  return `in ${diff} day${diff>1?'s':''}`;
+}
+
+// ── Google Calendar link ──────────────────────────
+function makeCalLink(e) {
+  // Format: YYYYMMDDTHHMMSSZ  — set event 9:00–9:30 AM IST (3:30–4:00 UTC)
+  const [y,mo,d] = e.dueDate.split('-');
+  const start = `${y}${mo}${d}T033000Z`; // 9:00 AM IST = 03:30 UTC
+  const end   = `${y}${mo}${d}T040000Z`; // 9:30 AM IST = 04:00 UTC
+  const title = encodeURIComponent(`💰 Collect ₹${Number(e.amount).toLocaleString('en-IN')} from ${e.name}`);
+  const details = encodeURIComponent(
+    `Customer: ${e.name}\nPhone: ${e.phone}\nAmount due: ₹${Number(e.amount).toLocaleString('en-IN')}\nItems: ${e.items||'—'}\nNotes: ${e.notes||'—'}\n\nAdded from Garment Ledger app.`
+  );
+  const location = encodeURIComponent('My Garment Store');
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}&location=${location}&sf=true&output=xml`;
+}
+
+// ── WhatsApp self-reminder ────────────────────────
+function makeSelfWALink(e) {
+  const myNum = getMyNumber();
+  const msg = encodeURIComponent(
+    `🔔 *Payment Reminder — Garment Store*\n\nCustomer: ${e.name}\nPhone: ${e.phone}\nAmount: ₹${Number(e.amount).toLocaleString('en-IN')}\nItems: ${e.items||'—'}\nDue Date: ${fmtDate(e.dueDate)}\n\n_Reminder set from Garment Ledger_`
+  );
+  if (myNum) return `https://wa.me/${myNum}?text=${msg}`;
+  return `https://wa.me/?text=${msg}`; // opens contact picker if no number saved
+}
+
+// ── WhatsApp to customer ──────────────────────────
+function makeCustomerWALink(e) {
+  const msg = encodeURIComponent(
+    `Namaste ${e.name}! 🙏\n\nThis is a reminder from our garment store.\nYour payment of *₹${Number(e.amount).toLocaleString('en-IN')}* for _${e.items||'your recent purchase'}_ is due on *${fmtDate(e.dueDate)}*.\n\nPlease arrange the payment at your convenience.\n\nThank you!`
+  );
+  return `https://wa.me/91${e.phone}?text=${msg}`;
+}
+
+// ── Render ────────────────────────────────────────
+function render() { renderStats(); renderAlerts(); renderList(); }
+
+function renderStats() {
+  const unpaid = entries.filter(e=>!e.paid);
+  const overdue = unpaid.filter(e=>getStatus(e)==='overdue');
+  const dueToday = unpaid.filter(e=>getStatus(e)==='today');
+  const totalOwed = unpaid.reduce((s,e)=>s+e.amount,0);
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat"><span class="s-val">₹${(totalOwed/1000).toFixed(1)}k</span><span class="s-lbl">Pending</span></div>
+    <div class="stat danger"><span class="s-val">${overdue.length}</span><span class="s-lbl">Overdue</span></div>
+    <div class="stat warn"><span class="s-val">${dueToday.length}</span><span class="s-lbl">Today</span></div>
+    <div class="stat good"><span class="s-val">${unpaid.length}</span><span class="s-lbl">Open</span></div>
+  `;
+}
+
+function renderAlerts() {
+  const overdue  = entries.filter(e=>!e.paid && getStatus(e)==='overdue');
+  const today    = entries.filter(e=>!e.paid && getStatus(e)==='today');
+  let html = '';
+  if (overdue.length) html += `<div class="alert alert-red">⚠️ <strong>${overdue.length} overdue</strong> — follow up now</div>`;
+  if (today.length)   html += `<div class="alert alert-amber">🔔 <strong>${today.length} due today</strong> — tap 📲 or 📅 on the entry below</div>`;
+  document.getElementById('alert-area').innerHTML = html;
+}
+
+function renderList() {
+  const el = document.getElementById('entries-list');
+  let list = [...entries];
+  if (filter !== 'all') list = list.filter(e => getStatus(e) === filter);
+  list.sort((a,b) => {
+    if (!a.paid && b.paid) return -1;
+    if (a.paid && !b.paid) return 1;
+    return a.dueDate.localeCompare(b.dueDate);
+  });
+
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><span class="empty-icon">📋</span>No entries here</div>`;
+    return;
+  }
+
+  const badgeMap = {
+    overdue: `<span class="badge badge-overdue">Overdue</span>`,
+    today:   `<span class="badge badge-today">Due Today</span>`,
+    upcoming:`<span class="badge badge-upcoming">Upcoming</span>`,
+    paid:    `<span class="badge badge-paid">Paid ✓</span>`,
+  };
+
+  el.innerHTML = list.map(e => {
+    const st = getStatus(e);
+    const calLink  = makeCalLink(e);
+    const selfWA   = makeSelfWALink(e);
+    const custWA   = makeCustomerWALink(e);
+    return `
+    <div class="entry-card ${st}">
+      <div class="entry-main">
+        <div>
+          <div class="entry-name">${e.name}</div>
+          <div class="entry-sub">📞 ${e.phone} &nbsp;·&nbsp; 📅 ${fmtDate(e.dueDate)} &nbsp;·&nbsp; <span style="color:${st==='overdue'?'var(--red)':st==='today'?'var(--amber)':st==='paid'?'var(--green)':'var(--text3)'}">${daysLabel(e)}</span></div>
+          ${e.items ? `<div class="entry-items">${e.items}</div>` : ''}
+          ${e.notes ? `<div class="entry-items" style="font-style:normal;opacity:.7">${e.notes}</div>` : ''}
+        </div>
+        <div class="entry-right">
+          <div class="entry-amt">₹${Number(e.amount).toLocaleString('en-IN')}</div>
+          ${badgeMap[st]}
+        </div>
+      </div>
+
+      <!-- Row 1: payment actions -->
+      <div class="entry-actions-top">
+        ${!e.paid
+          ? `<button class="act-btn green" onclick="markPaid(${e.id})">✓ Paid</button>`
+          : `<button class="act-btn" onclick="markUnpaid(${e.id})">↩ Unpaid</button>`}
+        <a class="act-btn blue" href="${custWA}" target="_blank">📲 Remind Customer</a>
+        <button class="act-btn red" onclick="del(${e.id})">🗑 Delete</button>
+      </div>
+
+      <!-- Row 2: self-reminder actions -->
+      ${!e.paid ? `
+      <div class="remind-label">Remind yourself →</div>
+      <div class="entry-actions-bot">
+        <a class="act-btn blue" href="${calLink}" target="_blank" title="Opens Google Calendar with event + 9AM reminder pre-filled">📅 Add to Calendar</a>
+        <a class="act-btn amber" href="${selfWA}" target="_blank" title="Send reminder note to your own WhatsApp">💬 WhatsApp Myself</a>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function markPaid(id)   { const e=entries.find(x=>x.id===id); if(e){e.paid=true;  save();render();} }
+function markUnpaid(id) { const e=entries.find(x=>x.id===id); if(e){e.paid=false; save();render();} }
+function del(id) {
+  if (!confirm('Delete this entry?')) return;
+  entries = entries.filter(x => x.id !== id);
+  save(); render();
+}
+
+function openModal() {
+  document.getElementById('f-sale').value = todayStr();
+  document.getElementById('modal').classList.add('open');
+  setTimeout(() => document.getElementById('f-name').focus(), 100);
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  ['f-name','f-phone','f-amount','f-items','f-notes','f-due'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+function saveEntry() {
+  const name    = document.getElementById('f-name').value.trim();
+  const phone   = document.getElementById('f-phone').value.trim();
+  const amount  = parseFloat(document.getElementById('f-amount').value);
+  const saleDate= document.getElementById('f-sale').value || todayStr();
+  const dueDate = document.getElementById('f-due').value;
+  const items   = document.getElementById('f-items').value.trim();
+  const notes   = document.getElementById('f-notes').value.trim();
+  if (!name||!phone||!amount||!dueDate) { alert('Please fill in: Name, Phone, Amount and Due Date.'); return; }
+  entries.push({id:Date.now(),name,phone,amount,saleDate,dueDate,items,notes,paid:false});
+  save(); render(); closeModal();
+}
+
+// ── Clock ─────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('today-display').textContent = now.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('time-display').textContent  = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+setInterval(() => { updateClock(); render(); }, 60000);
+updateClock();
+
+// ── PWA Install ───────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('install_dismissed'))
+    document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('btn-install').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+  if (outcome === 'accepted') setTimeout(() => showNotifSetup(), 1000);
+});
+function dismissInstall() {
+  localStorage.setItem('install_dismissed','1');
+  document.getElementById('install-banner').classList.remove('show');
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  setTimeout(() => showNotifSetup(), 800);
+});
+
+// ── Notifications ─────────────────────────────────
+function showNotifSetup() {
+  if (Notification.permission === 'granted' || Notification.permission === 'denied') return;
+  document.getElementById('notif-setup').classList.add('open');
+}
+function closeNotifSetup() {
+  localStorage.setItem('notif_asked','1');
+  document.getElementById('notif-setup').classList.remove('open');
+  document.getElementById('notif-banner').classList.add('show');
+}
+async function requestNotifPermission() {
+  document.getElementById('notif-setup').classList.remove('open');
+  document.getElementById('notif-banner').classList.remove('show');
+  localStorage.setItem('notif_asked','1');
+  if (!('Notification' in window)) { alert('Notifications not supported on this browser. Use Chrome on Android.'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    localStorage.setItem('notif_granted','1');
+    setTimeout(() => {
+      new Notification('✅ Garment Ledger', {
+        body: 'Notifications enabled! You will be alerted on payment due dates.',
+        icon: 'icons/icon-192.png'
+      });
+    }, 500);
+    fireImmediateNotifications();
+  } else {
+    alert('Notifications blocked. Enable in browser Settings → Notifications → Garment Ledger.');
+  }
+}
+function fireImmediateNotifications() {
+  if (Notification.permission !== 'granted') return;
+  const alreadyFired = JSON.parse(localStorage.getItem('notif_fired_today') || '{}');
+  const today = todayStr();
+  if (alreadyFired.date === today) return;
+  const dueToday = entries.filter(e => !e.paid && getStatus(e)==='today');
+  const overdue  = entries.filter(e => !e.paid && getStatus(e)==='overdue');
+  if (!dueToday.length && !overdue.length) return;
+  let body = '';
+  if (dueToday.length) body += `Due today: ${dueToday.map(e=>e.name).join(', ')}. `;
+  if (overdue.length)  body += `${overdue.length} overdue — follow up!`;
+  new Notification('💰 Garment Ledger — Payment Reminder', {
+    body: body.trim(), icon: 'icons/icon-192.png', tag: 'daily-reminder', requireInteraction: true
+  });
+  localStorage.setItem('notif_fired_today', JSON.stringify({date:today}));
+}
+
+// ── Visibility / SW ───────────────────────────────
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { render(); fireImmediateNotifications(); }
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => {
+    navigator.serviceWorker.ready.then(() => {
+      setTimeout(() => fireImmediateNotifications(), 800);
+      if (!localStorage.getItem('notif_asked') && Notification.permission==='default')
+        setTimeout(() => showNotifSetup(), 2200);
+    });
+  });
+}
+window.addEventListener('load', () => {
+  if (Notification.permission==='default' && localStorage.getItem('notif_asked'))
+    document.getElementById('notif-banner').classList.add('show');
+});
+
+load();
+render();
+</script>
+</body>
+</html>
